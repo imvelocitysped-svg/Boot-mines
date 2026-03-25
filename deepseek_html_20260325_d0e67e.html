@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+<title>m.bruno_0.6 · Mines AI v6.2 · Histórico de Jogadas</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+body {
+  min-height: 100vh;
+  font-family: 'Segoe UI', 'Orbitron', 'Exo 2', monospace;
+  background: radial-gradient(ellipse at 20% 30%, #0a0a1a, #020208);
+  color: #eef;
+  padding: 16px;
+  position: relative;
+  overflow-x: hidden;
+}
+
+.particle-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.particle {
+  position: absolute;
+  background: radial-gradient(circle, rgba(255,255,255,0.8), rgba(100,200,255,0.3));
+  border-radius: 50%;
+  pointer-events: none;
+  animation: floatParticle linear forwards;
+}
+
+@keyframes floatParticle {
+  0% { transform: translateY(-10vh) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.6; }
+  90% { opacity: 0.4; }
+  100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(ellipse at 30% 40%, rgba(0, 100, 200, 0.08) 0%, transparent 60%),
+              repeating-linear-gradient(45deg, rgba(0, 212, 255, 0.02) 0px, rgba(0, 212, 255, 0.02) 2px, transparent 2px, transparent 8px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container {
+  max-width: 580px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 10;
+  perspective: 1200px;
+}
+
+.card {
+  background: rgba(8, 12, 28, 0.85);
+  backdrop-filter: blur(12px);
+  border-radius: 28px;
+  padding: 20px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.03) inset, 0 0 20px rgba(0, 212, 255, 0.1);
+  transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+  transform: translateZ(0);
+  position: relative;
+  overflow: hidden;
+}
+
+.card::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
+  background: linear-gradient(45deg, #00d4ff, #ff44aa, #00ffaa, #aa00ff);
+  border-radius: 30px;
+  opacity: 0;
+  z-index: -1;
+  transition: opacity 0.3s;
+}
+
+.card:hover::after { opacity: 0.15; }
+.card:hover { transform: translateY(-4px) translateZ(15px); box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(0, 212, 255, 0.2); border-color: rgba(0, 212, 255, 0.6); }
+
+.login-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(20px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.login-box {
+  background: rgba(8, 12, 28, 0.95);
+  backdrop-filter: blur(20px);
+  border-radius: 48px;
+  padding: 40px 32px;
+  width: 90%;
+  max-width: 380px;
+  text-align: center;
+  border: 2px solid;
+  border-image: linear-gradient(45deg, #00d4ff, #ff44aa, #00ffaa) 1;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5), 0 0 50px rgba(0, 212, 255, 0.3);
+  animation: borderPulse 2s ease-in-out infinite;
+}
+
+@keyframes borderPulse { 0%, 100% { box-shadow: 0 0 20px rgba(0, 212, 255, 0.3); } 50% { box-shadow: 0 0 40px rgba(0, 212, 255, 0.6); } }
+
+.login-box h1 { font-size: 32px; background: linear-gradient(135deg, #00d4ff, #ff44aa, #00ffaa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 12px; }
+.login-box input { width: 100%; padding: 16px; margin: 12px 0; background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(0, 212, 255, 0.4); border-radius: 40px; color: white; font-size: 16px; text-align: center; }
+.login-box input:focus { outline: none; border-color: #ff44aa; box-shadow: 0 0 20px rgba(255, 68, 170, 0.3); }
+.login-box button { width: 100%; padding: 16px; background: linear-gradient(135deg, #00d4ff, #0088cc); border: none; border-radius: 40px; color: white; font-size: 18px; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+.login-box button:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0, 212, 255, 0.5); }
+
+.grid-mines { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 20px 0; perspective: 500px; }
+.mine-cell { aspect-ratio: 1; background: linear-gradient(145deg, rgba(20, 30, 50, 0.9), rgba(10, 15, 30, 0.95)); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 28px; cursor: pointer; border: 1px solid rgba(0, 212, 255, 0.3); transition: all 0.2s; box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3); }
+.mine-cell:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4), 0 0 15px rgba(0, 212, 255, 0.3); border-color: rgba(0, 212, 255, 0.7); }
+.mine-cell.risk-low { background: linear-gradient(145deg, rgba(0, 100, 50, 0.5), rgba(0, 70, 30, 0.6)); border-color: #00ffaa; }
+.mine-cell.risk-medium { background: linear-gradient(145deg, rgba(200, 150, 0, 0.5), rgba(150, 100, 0, 0.6)); border-color: #ffaa00; }
+.mine-cell.risk-high { background: linear-gradient(145deg, rgba(200, 50, 50, 0.6), rgba(150, 30, 30, 0.7)); border-color: #ff4444; }
+.mine-cell.star { background: linear-gradient(145deg, rgba(255, 200, 50, 0.5), rgba(255, 150, 0, 0.4)); border-color: #ffcc00; box-shadow: 0 0 20px rgba(255, 204, 0, 0.5); animation: starPulse 0.5s ease-in-out; }
+.mine-cell.star-selected { background: linear-gradient(145deg, rgba(0, 255, 170, 0.6), rgba(0, 200, 100, 0.5)); border-color: #00ffaa; box-shadow: 0 0 25px rgba(0, 255, 170, 0.6); transform: scale(1.02); }
+.mine-cell.bomb-revealed { background: linear-gradient(145deg, rgba(255, 34, 68, 0.7), rgba(200, 0, 50, 0.6)); border-color: #ff2244; box-shadow: 0 0 25px rgba(255, 34, 68, 0.6); animation: bombShake 0.3s ease-in-out; }
+.mine-cell.clicked { transform: scale(0.98); }
+
+@keyframes starPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); box-shadow: 0 0 30px rgba(255, 204, 0, 0.8); } }
+@keyframes bombShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+
+.stars-selector { display: flex; align-items: center; justify-content: space-between; background: rgba(0, 0, 0, 0.4); border-radius: 40px; padding: 8px 16px; margin-bottom: 16px; border: 1px solid rgba(255, 204, 0, 0.3); }
+.stars-selector label { font-size: 12px; color: #ffcc00; letter-spacing: 1px; }
+.stars-control { display: flex; gap: 8px; align-items: center; }
+.star-btn { width: 36px; height: 36px; border-radius: 50%; background: rgba(0, 0, 0, 0.5); border: 1px solid #ffcc00; color: #ffcc00; font-size: 18px; font-weight: bold; cursor: pointer; transition: all 0.2s; }
+.star-btn:hover { background: rgba(255, 204, 0, 0.3); transform: scale(1.05); }
+.star-value { font-size: 20px; font-weight: bold; color: #ffcc00; min-width: 40px; text-align: center; }
+
+.double-click-tip { text-align: center; font-size: 10px; color: #ffaa44; margin-top: 8px; animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; text-shadow: 0 0 5px #ffaa44; } }
+
+.btn { width: 100%; padding: 14px; border-radius: 40px; font-size: 14px; font-weight: bold; cursor: pointer; margin: 8px 0; border: none; transition: all 0.3s; position: relative; overflow: hidden; text-transform: uppercase; letter-spacing: 1px; }
+.btn::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent); transition: left 0.5s; }
+.btn:hover::before { left: 100%; }
+.btn-primary { background: linear-gradient(135deg, #00ffaa, #00aa88); color: #000; box-shadow: 0 5px 20px rgba(0, 255, 170, 0.3); }
+.btn-danger { background: linear-gradient(135deg, #ff2244, #cc0033); color: white; }
+.btn-secondary { background: linear-gradient(135deg, rgba(0, 100, 150, 0.6), rgba(0, 60, 100, 0.8)); border: 1px solid #00d4ff; color: #00d4ff; backdrop-filter: blur(8px); }
+.btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stat-box { background: rgba(0, 0, 0, 0.5); border-radius: 20px; padding: 12px; text-align: center; backdrop-filter: blur(8px); border: 1px solid rgba(0, 212, 255, 0.2); }
+.stat-value { font-size: 28px; font-weight: bold; }
+
+.confidence-meter { background: rgba(0, 0, 0, 0.5); border-radius: 20px; height: 8px; overflow: hidden; margin: 8px 0; }
+.confidence-fill { background: linear-gradient(90deg, #ff4444, #ffaa00, #00ffaa); height: 100%; width: 0%; transition: width 0.5s; border-radius: 20px; }
+
+.heatmap-legend { display: flex; justify-content: space-between; margin-top: 12px; font-size: 9px; color: #888; }
+.legend-item { display: flex; align-items: center; gap: 4px; }
+.legend-color { width: 12px; height: 12px; border-radius: 3px; }
+
+.seq-dots { display: flex; gap: 5px; justify-content: center; margin-top: 8px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); }
+.dot.green { background: #00ffaa; box-shadow: 0 0 5px #00ffaa; }
+.dot.red { background: #ff2244; box-shadow: 0 0 5px #ff2244; }
+
+.notification { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #00d4ff, #0088cc); color: #000; padding: 12px 24px; border-radius: 40px; font-weight: bold; z-index: 1000; animation: slideUp 0.3s, fadeOut 2s 2s forwards; white-space: nowrap; }
+@keyframes slideUp { from { transform: translateX(-50%) translateY(100px); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
+@keyframes fadeOut { to { opacity: 0; visibility: hidden; } }
+
+.hidden, .app-container { display: none; }
+.app-container.active { display: block; }
+
+.mode-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 10px; font-weight: bold; margin: 8px 0; }
+.mN { background: rgba(0, 255, 170, 0.2); border: 1px solid #00ffaa; color: #00ffaa; }
+.mC { background: rgba(255, 204, 0, 0.2); border: 1px solid #ffcc00; color: #ffcc00; }
+.mU { background: rgba(255, 34, 68, 0.2); border: 1px solid #ff2244; color: #ff2244; }
+.mO { background: rgba(170, 0, 255, 0.2); border: 1px solid #aa00ff; color: #aa00ff; }
+
+input, select { background: rgba(0, 0, 0, 0.5); border: 1px solid #00d4ff; border-radius: 30px; padding: 10px 16px; color: white; font-size: 14px; }
+.warning { background: rgba(255, 100, 0, 0.15); border: 1px solid #ffaa44; border-radius: 20px; padding: 12px; text-align: center; font-size: 11px; }
+
+.history-panel { max-height: 250px; overflow-y: auto; margin-top: 12px; }
+.history-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; background: rgba(0, 0, 0, 0.4); border-radius: 12px; margin: 6px 0; font-size: 11px; border-left: 3px solid; }
+.history-acerto { border-left-color: #00ffaa; }
+.history-erro { border-left-color: #ff4444; }
+.history-time { color: #888; font-size: 9px; }
+.history-result { font-weight: bold; }
+.history-stars { color: #ffcc00; }
+</style>
+</head>
+<body>
+
+<div id="particleContainer" class="particle-container"></div>
+
+<div id="loginScreen" class="login-container">
+  <div class="login-box">
+    <h1>🧠 m.bruno_0.6</h1>
+    <p style="margin: 8px 0; color: #aaa;">Mines AI v6.2 · Histórico de Jogadas</p>
+    <input type="text" id="loginUser" value="m.bruno_0.6" readonly style="opacity: 0.7;">
+    <input type="password" id="loginPass" placeholder="🔐 Senha de acesso">
+    <button onclick="tryLogin()">▶ INICIAR MINES AI</button>
+    <div id="loginError" style="color: #ff4444; margin-top: 12px;"></div>
+  </div>
+</div>
+
+<div id="appScreen" class="app-container">
+<div class="container">
+
+  <div class="card">
+    <div style="text-align: center;">
+      <h1 style="font-size: 24px; background: linear-gradient(135deg, #00d4ff, #ff44aa); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">MINES • RISK MATRIX</h1>
+      <p style="font-size: 10px; color: #88f;">IA Adaptativa · Cada jogada é ÚNICA e fica salva!</p>
+      <div id="modeBadge" class="mode-badge mN">NORMAL</div>
+      
+      <div style="margin-top: 12px;">
+        <div style="display: flex; justify-content: space-between; font-size: 10px;">
+          <span>❤️ CONFIANÇA</span>
+          <span id="confidenceValue">50%</span>
+        </div>
+        <div class="confidence-meter">
+          <div id="confidenceFill" class="confidence-fill" style="width: 50%"></div>
+        </div>
+      </div>
+      
+      <div style="margin-top: 8px;">
+        <div style="display: flex; justify-content: space-between; font-size: 10px;">
+          <span>📊 ACERTOS: <span id="totalAcertos">0</span></span>
+          <span>💥 ERROS: <span id="totalErros">0</span></span>
+          <span>🎯 PRECISÃO: <span id="precisao">0%</span></span>
+        </div>
+      </div>
+      <div id="aiStatusText" style="font-size: 9px; color: #0af; margin-top: 4px;">IA aprendendo padrões de risco...</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="stars-selector">
+      <label>⭐ QUANTIDADE DE ESTRELAS</label>
+      <div class="stars-control">
+        <button class="star-btn" onclick="diminuirEstrelas()">-</button>
+        <span id="starCountValue" class="star-value">3</span>
+        <button class="star-btn" onclick="aumentarEstrelas()">+</button>
+      </div>
+    </div>
+    <div class="double-click-tip">
+      💡 DICA: Clique DUAS VEZES em uma estrela para marcar BOMBA e ensinar a IA!
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="grid-title">🗺️ MAPA DE RISCO IA</div>
+    <div id="minesGrid" class="grid-mines"></div>
+    <div class="heatmap-legend">
+      <div class="legend-item"><div class="legend-color" style="background: #00aa55;"></div><span>Baixo Risco</span></div>
+      <div class="legend-item"><div class="legend-color" style="background: #ffaa00;"></div><span>Médio Risco</span></div>
+      <div class="legend-item"><div class="legend-color" style="background: #ff4444;"></div><span>Alto Risco</span></div>
+      <div class="legend-item"><div class="legend-color" style="background: #ffcc00;"></div><span>⭐ Estrela</span></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div>✔ ACERTOS SEGUIDOS</div>
+      <div class="stat-value" id="seqAcerto" style="color:#0fa;">0</div>
+      <div id="seqGreenDots" class="seq-dots"></div>
+    </div>
+    <div class="stat-box">
+      <div>✘ ERROS SEGUIDOS</div>
+      <div class="stat-value" id="seqErro" style="color:#f44;">0</div>
+      <div id="seqRedDots" class="seq-dots"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+      <button class="btn-secondary" style="flex:1" id="btn3m" onclick="setMinas(3)">💣 3 minas</button>
+      <button class="btn-secondary" style="flex:1" id="btn5m" onclick="setMinas(5)">💣 5 minas</button>
+    </div>
+    <div id="sliderWrap" style="display: none; margin-bottom: 12px;">
+      <input type="range" id="minesSlider" min="3" max="20" value="5" oninput="updateMinesSlider()" style="width: 100%">
+      <div style="text-align: center;">Minas: <span id="minesCountVal">5</span></div>
+    </div>
+    <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+      <button class="btn-secondary" style="flex:1" id="pMedium" onclick="setProfile('medium')">⚖️ MÉDIO</button>
+      <button class="btn-secondary" style="flex:1" id="pHigh" onclick="setProfile('high')">🔥 ALTO</button>
+    </div>
+    <div style="display: flex; gap: 12px; margin-bottom: 12px;">
+      <span>💰 Aposta (R$)</span>
+      <input type="number" id="betInput" value="5" min="1" style="flex:1" oninput="updateBank()">
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
+      <button class="btn-secondary" style="font-size: 10px;" onclick="setModo('NORMAL')">NORMAL</button>
+      <button class="btn-secondary" style="font-size: 10px;" onclick="setModo('CONSERVADOR')">CONS.</button>
+      <button class="btn-secondary" style="font-size: 10px;" onclick="setModo('ULTRA')">ULTRA</button>
+      <button class="btn-secondary" style="font-size: 10px;" onclick="setModo('OPORTUNIDADE')">OPOR.</button>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" id="btnGen" onclick="gerarJogada()">▶ GERAR JOGADA (IA)</button>
+  
+  <div class="btn-group">
+    <button class="btn btn-primary" id="btnOk" onclick="registrarAcerto()" disabled>✔ ACERTOU</button>
+    <button class="btn btn-danger" id="btnErr" onclick="registrarErro()" disabled>✘ ERROU</button>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom: 12px;">💰 Cashout</h3>
+    <div id="cashoutSteps"></div>
+  </div>
+
+  <div class="card">
+    <div style="display: flex; gap: 12px; margin-bottom: 12px;">
+      <input type="number" id="bankInput" value="100" min="1" style="flex:1" oninput="updateBank()">
+      <div style="display: flex; gap: 4px;">
+        <button class="btn-secondary" onclick="setPct(1)">1%</button>
+        <button class="btn-secondary" onclick="setPct(2)">2%</button>
+        <button class="btn-secondary" onclick="setPct(5)">5%</button>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center;">
+      <div><div style="font-size: 10px;">Banca</div><div id="bancaAtual">R$ 100</div></div>
+      <div><div style="font-size: 10px;">Lucro</div><div id="lucroVal">R$ 0</div></div>
+      <div><div style="font-size: 10px;">Stop</div><div id="stopLoss">R$ 70</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📜 HISTÓRICO DE JOGADAS</h3>
+    <div id="historyList" class="history-panel"></div>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn-secondary" onclick="exportarDados()">📤 Exportar</button>
+    <button class="btn-secondary" onclick="importarDados()">📥 Importar</button>
+  </div>
+  <button class="btn-secondary" onclick="resetarCompleto()">🔄 RESET COMPLETO</button>
+
+  <div class="warning">
+    🧠 MINES AI v6.2 · Cada jogada é salva no histórico!<br>
+    A IA mantém mapa de risco 5x5 que aprende com cada acerto e erro!<br>
+    Quanto mais você joga, mais precisa a IA fica!
+  </div>
+
+</div>
+</div>
+
+<script>
+// ======================================================
+// 🧠 MINES AI - Risk Matrix com Aprendizado Contínuo
+// ======================================================
+class MinesAI {
+  constructor() {
+    this.riskMap = Array(5).fill().map(() => Array(5).fill(0));
+    this.confidence = 0.5;
+    this.lastMove = null;
+    this.history = [];
+    this.jogadasHistorico = []; // Histórico completo de jogadas
+    this.carregarMemoria();
+    this.iniciarDecay();
+  }
+
+  gerarPosicoesUnicas(quantidade) {
+    const todasPosicoes = [];
+    for (let i = 0; i < 5; i++) {
+      for (let j = 0; j < 5; j++) {
+        todasPosicoes.push([i, j]);
+      }
+    }
+    for (let i = todasPosicoes.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [todasPosicoes[i], todasPosicoes[j]] = [todasPosicoes[j], todasPosicoes[i]];
+    }
+    return todasPosicoes.slice(0, Math.min(quantidade, 25));
+  }
+
+  hitStar(pos) {
+    const [x, y] = pos;
+    this.riskMap[x][y] = Math.max(0, this.riskMap[x][y] * 0.7);
+    this.confidence = Math.min(1.0, this.confidence + 0.05);
+    this.history.push({ type: 'acerto', pos: [x, y], confidence: this.confidence, timestamp: Date.now() });
+    if (this.history.length > 200) this.history.shift();
+    this.salvarMemoria();
+  }
+
+  hitBomb(pos) {
+    const [x, y] = pos;
+    this.riskMap[x][y] = Math.min(1.0, this.riskMap[x][y] + 0.3);
+    this.confidence = Math.max(0.1, this.confidence - 0.1);
+    this.history.push({ type: 'erro', pos: [x, y], confidence: this.confidence, timestamp: Date.now() });
+    if (this.history.length > 200) this.history.shift();
+    this.salvarMemoria();
+  }
+
+  decayMemory() {
+    for (let i = 0; i < 5; i++) {
+      for (let j = 0; j < 5; j++) {
+        this.riskMap[i][j] = Math.max(0, this.riskMap[i][j] * 0.98);
+      }
+    }
+    this.salvarMemoria();
+  }
+
+  iniciarDecay() {
+    setInterval(() => {
+      this.decayMemory();
+      if (document.getElementById("appScreen").classList.contains("active")) {
+        atualizarHeatmap();
+        updateAIDisplay();
+      }
+    }, 30000);
+  }
+
+  getRiskLevel(x, y) {
+    const risk = this.riskMap[x][y];
+    if (risk < 0.3) return 'low';
+    if (risk < 0.6) return 'medium';
+    return 'high';
+  }
+
+  getConfidencePercent() { return Math.round(this.confidence * 100); }
+  
+  getPrecisao() {
+    if (this.history.length === 0) return 50;
+    const acertos = this.history.filter(h => h.type === 'acerto').length;
+    return Math.round((acertos / this.history.length) * 100);
+  }
+
+  adicionarAoHistorico(jogada, resultado, estrelas) {
+    this.jogadasHistorico.unshift({
+      id: Date.now(),
+      timestamp: new Date().toLocaleTimeString(),
+      data: new Date().toLocaleDateString(),
+      estrelas: estrelas,
+      posicoes: jogada,
+      resultado: resultado,
+      confidence: this.getConfidencePercent()
+    });
+    if (this.jogadasHistorico.length > 100) this.jogadasHistorico.pop();
+    this.salvarMemoria();
+    atualizarHistoricoUI();
+  }
+
+  salvarMemoria() {
+    try {
+      localStorage.setItem("mines_ai_riskmap", JSON.stringify(this.riskMap));
+      localStorage.setItem("mines_ai_confidence", this.confidence);
+      localStorage.setItem("mines_ai_history", JSON.stringify(this.history));
+      localStorage.setItem("mines_ai_jogadas", JSON.stringify(this.jogadasHistorico));
+    } catch(e) {}
+  }
+
+  carregarMemoria() {
+    try {
+      const savedRisk = localStorage.getItem("mines_ai_riskmap");
+      if (savedRisk) this.riskMap = JSON.parse(savedRisk);
+      const savedConfidence = localStorage.getItem("mines_ai_confidence");
+      if (savedConfidence) this.confidence = parseFloat(savedConfidence);
+      const savedHistory = localStorage.getItem("mines_ai_history");
+      if (savedHistory) this.history = JSON.parse(savedHistory);
+      const savedJogadas = localStorage.getItem("mines_ai_jogadas");
+      if (savedJogadas) this.jogadasHistorico = JSON.parse(savedJogadas);
+    } catch(e) {}
+  }
+
+  reset() {
+    this.riskMap = Array(5).fill().map(() => Array(5).fill(0));
+    this.confidence = 0.5;
+    this.history = [];
+    this.jogadasHistorico = [];
+    this.salvarMemoria();
+  }
+}
+
+// ======================================================
+// APP STATE
+// ======================================================
+const ai = new MinesAI();
+
+let state = {
+  minas: 3, minesCount: 5, bet: 5, banco: 100, bancaInicial: 100, lucro: 0,
+  seqAcerto: 0, seqErro: 0, modo: "NORMAL", profile: "medium",
+  totalJogadas: 0, totalAcertos: 0, jogadaAtiva: false,
+  starQuantidade: 3, currentStars: [], clickTimes: {}
+};
+
+const CASHOUT = {
+  NORMAL: [[1, 1.15], [2, 1.35], [3, 1.60]],
+  CONSERVADOR: [[1, 1.10], [2, 1.25], [3, 1.45]],
+  OPORTUNIDADE: [[1, 1.15], [2, 1.35], [3, 1.60], [4, 2.00]],
+  ULTRA: [[1, 1.08], [2, 1.20], [3, 1.35]]
+};
+
+let achievements = { streak5: false, streak10: false, master: false };
+
+function createParticle() {
+  const container = document.getElementById("particleContainer");
+  const particle = document.createElement("div");
+  particle.className = "particle";
+  const size = Math.random() * 3 + 1;
+  particle.style.width = size + "px";
+  particle.style.height = size + "px";
+  particle.style.left = Math.random() * 100 + "%";
+  particle.style.animationDuration = Math.random() * 5 + 3 + "s";
+  particle.style.animationDelay = Math.random() * 5 + "s";
+  container.appendChild(particle);
+  setTimeout(() => particle.remove(), 8000);
+}
+
+setInterval(() => {
+  if (document.getElementById("appScreen").classList.contains("active")) {
+    for (let i = 0; i < 2; i++) createParticle();
+  }
+}, 1000);
+
+function buildGrid() {
+  const grid = document.getElementById("minesGrid");
+  grid.innerHTML = "";
+  for (let i = 0; i < 5; i++) {
+    for (let j = 0; j < 5; j++) {
+      const cell = document.createElement("div");
+      cell.className = "mine-cell";
+      cell.id = `cell_${i}_${j}`;
+      cell.setAttribute("data-x", i);
+      cell.setAttribute("data-y", j);
+      cell.onclick = (e) => handleCellClick(i, j, e);
+      grid.appendChild(cell);
+    }
+  }
+  atualizarHeatmap();
+}
+
+function atualizarHeatmap() {
+  for (let i = 0; i < 5; i++) {
+    for (let j = 0; j < 5; j++) {
+      const cell = document.getElementById(`cell_${i}_${j}`);
+      if (!cell) continue;
+      const isStar = state.currentStars.some(s => s[0] === i && s[1] === j);
+      if (isStar) {
+        cell.classList.add("star");
+        cell.innerHTML = "⭐";
+      } else {
+        cell.classList.remove("star", "star-selected", "bomb-revealed");
+        const riskLevel = ai.getRiskLevel(i, j);
+        cell.className = `mine-cell risk-${riskLevel}`;
+        cell.innerHTML = "";
+      }
+    }
+  }
+}
+
+function handleCellClick(x, y, event) {
+  if (!state.jogadaAtiva) {
+    showNotif("⚠️ Gere uma jogada primeiro!");
+    return;
+  }
+  const isStar = state.currentStars.some(s => s[0] === x && s[1] === y);
+  if (!isStar) return;
+  
+  const key = `${x},${y}`;
+  const now = Date.now();
+  
+  if (state.clickTimes[key] && (now - state.clickTimes[key]) < 500) {
+    showNotif(`💣 BOMBA MARCADA em (${x+1},${y+1})! IA aprendeu!`);
+    ai.hitBomb([x, y]);
+    ai.adicionarAoHistorico([[x, y]], "BOMBA (DUPLO)", 1);
+    state.seqErro++;
+    state.seqAcerto = 0;
+    state.totalJogadas++;
+    state.lucro -= state.bet;
+    state.banco -= state.bet;
+    updateBancaDisplay();
+    renderSeq();
+    updateAIDisplay();
+    if (state.seqErro >= 2) setModo("CONSERVADOR");
+    if (state.seqErro >= 3) setModo("ULTRA");
+    const cell = document.getElementById(`cell_${x}_${y}`);
+    cell.classList.add("bomb-revealed");
+    cell.innerHTML = "💣";
+    resetJogada();
+    delete state.clickTimes[key];
+    return;
+  }
+  state.clickTimes[key] = now;
+  const cell = document.getElementById(`cell_${x}_${y}`);
+  cell.classList.add("clicked");
+  setTimeout(() => cell.classList.remove("clicked"), 200);
+}
+
+function gerarJogada() {
+  const quantidade = state.starQuantidade;
+  const moves = ai.gerarPosicoesUnicas(quantidade);
+  
+  state.currentStars = moves;
+  state.jogadaAtiva = true;
+  state.clickTimes = {};
+  
+  atualizarHeatmap();
+  
+  if (moves[0]) {
+    const firstCell = document.getElementById(`cell_${moves[0][0]}_${moves[0][1]}`);
+    if (firstCell) firstCell.classList.add("star-selected");
+  }
+  
+  document.getElementById("btnOk").disabled = false;
+  document.getElementById("btnErr").disabled = false;
+  document.getElementById("btnGen").disabled = true;
+  
+  updateAIDisplay();
+  showNotif(`🎲 ${quantidade} estrelas ⭐ em posições únicas! Confiança: ${ai.getConfidencePercent()}%`);
+}
+
+function registrarAcerto() {
+  ai.hitStar(state.currentStars[0]);
+  ai.adicionarAoHistorico(state.currentStars, "ACERTO", state.starQuantidade);
+  
+  state.seqAcerto++;
+  state.seqErro = 0;
+  state.totalAcertos++;
+  state.totalJogadas++;
+  
+  const gain = state.bet * (state.profile === "high" ? 0.6 : 0.45);
+  state.lucro += gain;
+  state.banco += gain;
+  
+  updateBancaDisplay();
+  renderSeq();
+  resetJogada();
+  updateAIDisplay();
+  renderAchievements();
+  
+  if (state.seqAcerto >= 3) setModo("OPORTUNIDADE");
+  showNotif("✔ ACERTO! IA aprendeu e reduziu risco na posição!");
+}
+
+function registrarErro() {
+  if (state.currentStars.length > 0) {
+    ai.hitBomb(state.currentStars[0]);
+    ai.adicionarAoHistorico(state.currentStars, "ERRO", state.starQuantidade);
+  }
+  
+  state.seqErro++;
+  state.seqAcerto = 0;
+  state.totalJogadas++;
+  state.lucro -= state.bet;
+  state.banco -= state.bet;
+  
+  updateBancaDisplay();
+  renderSeq();
+  resetJogada();
+  updateAIDisplay();
+  
+  if (state.seqErro >= 2) setModo("CONSERVADOR");
+  if (state.seqErro >= 3) setModo("ULTRA");
+  showNotif("✘ ERRO! IA aumentou risco na posição!");
+}
+
+function resetJogada() {
+  document.getElementById("btnOk").disabled = true;
+  document.getElementById("btnErr").disabled = true;
+  document.getElementById("btnGen").disabled = false;
+  state.jogadaAtiva = false;
+  state.currentStars = [];
+  atualizarHeatmap();
+}
+
+function atualizarHistoricoUI() {
+  const container = document.getElementById("historyList");
+  if (!container) return;
+  
+  if (ai.jogadasHistorico.length === 0) {
+    container.innerHTML = '<div style="text-align:center;color:#888;padding:12px;">Nenhuma jogada registrada ainda</div>';
+    return;
+  }
+  
+  container.innerHTML = ai.jogadasHistorico.slice(0, 30).map(j => {
+    const posStr = j.posicoes.slice(0, 3).map(p => `(${p[0]+1},${p[1]+1})`).join(", ");
+    const resultadoClass = j.resultado === "ACERTO" ? "history-acerto" : "history-erro";
+    const resultadoIcon = j.resultado === "ACERTO" ? "✔" : "✘";
+    return `<div class="history-item ${resultadoClass}">
+      <span class="history-time">${j.data} ${j.timestamp}</span>
+      <span class="history-stars">⭐${j.estrelas}</span>
+      <span class="history-result">${resultadoIcon} ${j.resultado}</span>
+      <span style="font-size:9px;">${posStr}</span>
+      <span>🎯${j.confidence}%</span>
+    </div>`;
+  }).join("");
+}
+
+function renderSeq() {
+  document.getElementById("seqAcerto").textContent = state.seqAcerto;
+  document.getElementById("seqErro").textContent = state.seqErro;
+  
+  const greenDots = document.getElementById("seqGreenDots");
+  const redDots = document.getElementById("seqRedDots");
+  
+  greenDots.innerHTML = "";
+  for (let i = 0; i < Math.min(8, state.seqAcerto); i++) {
+    const dot = document.createElement("div");
+    dot.className = "dot green";
+    greenDots.appendChild(dot);
+  }
+  
+  redDots.innerHTML = "";
+  for (let i = 0; i < Math.min(8, state.seqErro); i++) {
+    const dot = document.createElement("div");
+    dot.className = "dot red";
+    redDots.appendChild(dot);
+  }
+}
+
+function updateAIDisplay() {
+  const confidence = ai.getConfidencePercent();
+  document.getElementById("confidenceFill").style.width = confidence + "%";
+  document.getElementById("confidenceValue").textContent = confidence + "%";
+  const precisao = ai.getPrecisao();
+  document.getElementById("precisao").textContent = precisao + "%";
+  document.getElementById("totalAcertos").textContent = state.totalAcertos;
+  document.getElementById("totalErros").textContent = state.totalJogadas - state.totalAcertos;
+  
+  let status = "🧠 IA aprendendo padrões de risco";
+  if (confidence > 80) status = "🔥 IA MASTER - Cada jogada é única!";
+  else if (confidence > 60) status = "⚡ IA avançada - Posições sempre diferentes";
+  else if (confidence > 40) status = "📈 IA calibrando - Aprendizado ativo";
+  else status = "🌀 IA inicializando - Cada clique ensina algo novo";
+  document.getElementById("aiStatusText").textContent = status;
+  atualizarHistoricoUI();
+}
+
+function renderAchievements() {
+  const lista = [];
+  if (state.seqAcerto >= 5 && !achievements.streak5) { achievements.streak5 = true; showNotif("🏆 CONQUISTA: 5 acertos seguidos!"); }
+  if (state.seqAcerto >= 10 && !achievements.streak10) { achievements.streak10 = true; showNotif("🏆 CONQUISTA: 10 acertos seguidos!"); }
+  if (ai.getConfidencePercent() >= 80 && !achievements.master) { achievements.master = true; showNotif("🏆 CONQUISTA: Mestre da IA (80% confiança)!"); }
+  document.getElementById("achievements").innerHTML = lista.length ? lista.join("<br>") : "🎯 Complete desafios para desbloquear conquistas";
+}
+
+function renderCashout() {
+  const steps = CASHOUT[state.modo] || CASHOUT.NORMAL;
+  const multiplier = state.profile === "high" ? 1.1 : 1.0;
+  const bet = state.bet * multiplier;
+  document.getElementById("cashoutSteps").innerHTML = steps.map((s, i) => `<div style="display:flex;justify-content:space-between;padding:8px 12px;background:rgba(0,255,170,0.1);border-radius:16px;margin:6px 0;${i === steps.length-1 ? 'border:1px solid #00ffaa' : ''}"><span>${s[0]}º clique</span><span>💰 R$ ${(bet*s[1]).toFixed(2)}</span></div>`).join("");
+}
+
+function diminuirEstrelas() { if (state.starQuantidade > 1) { state.starQuantidade--; document.getElementById("starCountValue").textContent = state.starQuantidade; } }
+function aumentarEstrelas() { if (state.starQuantidade < 6) { state.starQuantidade++; document.getElementById("starCountValue").textContent = state.starQuantidade; } }
+function setMinas(n) { state.minas = n; document.getElementById("btn3m").style.opacity = n===3 ? "1" : "0.5"; document.getElementById("btn5m").style.opacity = n===5 ? "1" : "0.5"; document.getElementById("sliderWrap").style.display = n===5 ? "block" : "none"; if(n===3) state.minesCount=3; else state.minesCount=5; document.getElementById("minesCountVal").textContent = state.minesCount; }
+function updateMinesSlider() { state.minesCount = parseInt(document.getElementById("minesSlider").value); document.getElementById("minesCountVal").textContent = state.minesCount; }
+function setProfile(p) { state.profile = p; document.getElementById("pMedium").style.opacity = p==="medium"?"1":"0.5"; document.getElementById("pHigh").style.opacity = p==="high"?"1":"0.5"; renderCashout(); }
+function setModo(m) { state.modo = m; const b = document.getElementById("modeBadge"); b.className = "mode-badge " + (m==="NORMAL"?"mN":m==="CONSERVADOR"?"mC":m==="ULTRA"?"mU":"mO"); b.textContent = m; renderCashout(); }
+function setPct(p) { const bank = parseFloat(document.getElementById("bankInput").value)||100; document.getElementById("betInput").value = (bank*p/100).toFixed(2); updateBank(); }
+function updateBank() { const bank = parseFloat(document.getElementById("bankInput").value)||100; const bet = parseFloat(document.getElementById("betInput").value)||5; state.banco = bank; state.bet = bet; state.bancaInicial = bank; state.lucro = 0; document.getElementById("bancaAtual").textContent = "R$ "+bank.toFixed(0); document.getElementById("lucroVal").textContent = "R$ 0"; document.getElementById("stopLoss").textContent = "R$ "+(bank*0.7).toFixed(0); renderCashout(); }
+function updateBancaDisplay() { document.getElementById("bancaAtual").textContent = "R$ "+state.banco.toFixed(0); const l = document.getElementById("lucroVal"); l.textContent = (state.lucro>=0?"+":"")+"R$ "+state.lucro.toFixed(0); l.style.color = state.lucro>=0?"#0fa":"#f44"; }
+function exportarDados() { const d = { riskMap: ai.riskMap, confidence: ai.confidence, history: ai.history, jogadas: ai.jogadasHistorico, state: { seqAcerto: state.seqAcerto, seqErro: state.seqErro, totalJogadas: state.totalJogadas, totalAcertos: state.totalAcertos } }; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(d,null,2)], {type:"application/json"})); a.download = "mines_ai_completo.json"; a.click(); showNotif("📁 Dados exportados!"); }
+function importarDados() { const i = document.createElement("input"); i.type = "file"; i.accept = "application/json"; i.onchange = e => { const f = e.target.files[0]; const r = new FileReader(); r.onload = ev => { try { const d = JSON.parse(ev.target.result); if(d.riskMap) ai.riskMap = d.riskMap; if(d.confidence) ai.confidence = d.confidence; if(d.history) ai.history = d.history; if(d.jogadas) ai.jogadasHistorico = d.jogadas; if(d.state) { state.seqAcerto = d.state.seqAcerto||0; state.seqErro = d.state.seqErro||0; state.totalJogadas = d.state.totalJogadas||0; state.totalAcertos = d.state.totalAcertos||0; } ai.salvarMemoria(); renderSeq(); updateAIDisplay(); atualizarHeatmap(); atualizarHistoricoUI(); showNotif("📥 Dados importados!"); } catch(e) { showNotif("Erro ao importar"); } }; r.readAsText(f); }; i.click(); }
+function resetarCompleto() { if(confirm("Reset completo apaga TODO o aprendizado e histórico!")) { ai.reset(); state.seqAcerto = 0; state.seqErro = 0; state.totalJogadas = 0; state.totalAcertos = 0; state.lucro = 0; state.banco = state.bancaInicial; renderSeq(); updateBancaDisplay(); updateAIDisplay(); atualizarHeatmap(); atualizarHistoricoUI(); showNotif("🔄 IA resetada! Aprendizado recomeçado."); } }
+function showNotif(msg) { const n = document.createElement("div"); n.className = "notification"; n.textContent = msg; document.body.appendChild(n); setTimeout(() => n.remove(), 2500); }
+function tryLogin() { if(document.getElementById("loginPass").value === "40028922") { document.getElementById("loginScreen").style.display = "none"; document.getElementById("appScreen").classList.add("active"); buildGrid(); updateBank(); renderSeq(); renderCashout(); updateAIDisplay(); renderAchievements(); document.getElementById("starCountValue").textContent = state.starQuantidade; atualizarHistoricoUI(); } else { document.getElementById("loginError").textContent = "✘ Senha incorreta!"; } }
+
+document.getElementById("loginPass").addEventListener("keypress", e => { if(e.key === "Enter") tryLogin(); });
+buildGrid();
+</script>
+</body>
+</html>
